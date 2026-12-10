@@ -24,7 +24,9 @@ class BreastCancerLoader:
         from sklearn.datasets import load_breast_cancer
 
         raw = load_breast_cancer()
-        return Dataset(features=raw.data, labels=raw.target)
+        # scikit-learn code 0 = malin et 1 = bénin. On inverse pour que la classe
+        # positive, celle que mesure le rappel suivi, soit la tumeur maligne.
+        return Dataset(features=raw.data, labels=1 - raw.target)
 
 
 class DataValidationError(ValueError):

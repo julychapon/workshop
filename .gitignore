@@ -6,3 +6,7 @@ __pycache__/
 htmlcov/
 Pytest/results/
 Pytest/models/
+.env
+MLflow/mlflow.db
+MLflow/mlartifacts/
+mlruns/
