@@ -4,7 +4,7 @@ Deux expériences, deux runs chacune. `mlflow.sklearn.autolog()` enregistre
 automatiquement les paramètres et les métriques d'entraînement ; le modèle
 est enregistré explicitement (voir commun/modeles.py).
 
-    python -m sans_groq.premier_modele
+    python -m sans_ngrok.premier_modele
 """
 
 import mlflow

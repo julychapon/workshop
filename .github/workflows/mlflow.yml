@@ -1,4 +1,4 @@
-# Tests du workshop MLflow (faux client Groq : aucun secret nécessaire).
+# Tests du workshop MLflow (faux tunnel ngrok : aucun secret nécessaire).
 name: Tests MLflow
 
 on:

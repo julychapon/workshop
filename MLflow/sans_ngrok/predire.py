@@ -1,7 +1,7 @@
 """Partie 3 de la vidéo : recharger un modèle enregistré dans MLflow et prédire.
 
-    python -m sans_groq.predire --model-uri runs:/<run_id>/model
-    python -m sans_groq.predire --model-uri models:/m-<id>
+    python -m sans_ngrok.predire --model-uri runs:/<run_id>/model
+    python -m sans_ngrok.predire --model-uri models:/m-<id>
 
 L'adresse du modèle est affichée par les scripts d'entraînement, et visible
 dans l'interface MLflow (onglet « Artifacts » ou « Models » du run).

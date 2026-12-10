@@ -1,17 +1,19 @@
-# Workshop MLflow : avec et sans Groq
+# Workshop MLflow : sans et avec ngrok
 
 Reproduction du tutoriel vidéo *Comment créer et gérer efficacement des
 modèles de Machine Learning avec MLflow*
 ([vidéo](https://www.youtube.com/watch?v=VuS2kaqMrf4),
-[code d'origine](https://github.com/JosueAfouda/MLflow)), en deux versions :
+[code d'origine](https://github.com/JosueAfouda/MLflow)).
 
-- **sans Groq** : des modèles scikit-learn classiques, comme dans la vidéo ;
-- **avec Groq** : le même parcours, mais le « modèle » est un LLM appelé via
-  l'API Groq.
+On reprend les étapes de la vidéo : définir une expérience, y ajouter des
+runs, les comparer dans l'interface MLflow, puis recharger un modèle
+enregistré pour prédire. Le travail existe en deux versions :
 
-Dans les deux cas, on parcourt les étapes de la vidéo : définir une expérience,
-y ajouter des runs, les comparer dans l'interface MLflow, puis recharger un
-modèle enregistré pour faire des prédictions.
+- **sans ngrok** : l'interface MLflow est ouverte en local, sur
+  <http://127.0.0.1:5000> ;
+- **avec ngrok** : comme dans la vidéo, un tunnel ngrok rend l'interface
+  accessible par une adresse publique. C'est indispensable quand MLflow tourne
+  sur une machine distante, comme Google Colab.
 
 ## Jeu de données
 
@@ -22,8 +24,7 @@ Le jeu est fourni avec scikit-learn, il n'y a rien à télécharger.
 - La classe positive (1) est la tumeur **maligne**. scikit-learn code
   l'inverse ; on le retourne dans `commun/donnees.py`.
 - Le découpage est le même que dans la vidéo : 60 % pour l'entraînement, 20 %
-  pour la validation et 20 % pour le test. Il est identique dans les deux
-  versions, pour que les résultats soient comparables.
+  pour la validation et 20 % pour le test.
 - Les métriques sont `accuracy`, `precision`, `recall` et `f1`. Le **recall**
   est la plus importante : c'est la part des tumeurs malignes détectées.
 
@@ -31,17 +32,14 @@ Le jeu est fourni avec scikit-learn, il n'y a rien à télécharger.
 
 ```
 MLflow/
-├── commun/        # données, métriques, rangement des runs, enregistrement des modèles (partagés)
-├── sans_groq/
-│   ├── premier_modele.py   # partie 1 : 2 expériences × 2 runs, autolog
+├── commun/        # données, métriques, rangement des runs, enregistrement des modèles, lecture du .env
+├── sans_ngrok/
+│   ├── premier_modele.py   # partie 1 : 2 expériences × 2 runs
 │   ├── pipeline.py         # partie 2 : pipelines (imputation, scaler, modèle), métriques train/val
 │   └── predire.py          # partie 3 : recharger un modèle et prédire
-├── avec_groq/
-│   ├── client.py           # appel à l'API Groq (avec réessai si le quota est dépassé)
-│   ├── classifieur.py      # le LLM emballé en modèle MLflow (pyfunc)
-│   ├── experience.py       # un run par modèle Groq × température
-│   └── predire.py          # recharger le modèle LLM et prédire
-└── tests/                  # pytest, avec un faux client Groq (aucun appel réseau)
+├── avec_ngrok/
+│   └── tunnel.py           # ouvre un tunnel ngrok vers l'interface MLflow
+└── tests/                  # pytest, avec un faux tunnel (ni compte ngrok, ni réseau)
 ```
 
 Les runs sont rangés dans `mlflow.db` et les modèles dans `mlartifacts/`.
@@ -56,88 +54,85 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-Toutes les commandes ci-dessous se lancent **depuis le dossier `MLflow/`**.
+Toutes les commandes ci-dessous se lancent **depuis le dossier `MLflow/`**,
+avec l'environnement activé. Il faut deux terminaux : un pour l'interface
+MLflow, un pour les scripts.
 
-## Version 1 : sans Groq
+## Version 1 : sans ngrok
 
-```bash
-python -m sans_groq.premier_modele
-python -m sans_groq.pipeline
-```
+1. Entraîner et enregistrer les modèles :
 
-Chaque script affiche l'adresse du modèle enregistré, par exemple
-`models:/m-…` ou `runs:/…/model`. Pour le recharger et prédire sur le jeu de
-test :
+   ```bash
+   python -m sans_ngrok.premier_modele
+   python -m sans_ngrok.pipeline
+   ```
 
-```bash
-python -m sans_groq.predire --model-uri <adresse affichée>
-```
+2. Ouvrir l'interface :
 
-## Version 2 : avec Groq
+   ```bash
+   mlflow ui --backend-store-uri sqlite:///mlflow.db
+   ```
 
-1. Mettre sa clé dans `MLflow/.env` :
+   Aller sur <http://127.0.0.1:5000>. MLflow 3 s'ouvre sur une page d'accueil
+   en mode **GenAI**, qui ne montre pas ces expériences. Cliquer sur
+   **Model training** en haut à gauche, puis sur **Experiments**.
+
+   - Ouvrir une expérience, puis un run : on y trouve les paramètres, les
+     métriques et les artefacts (dont le modèle).
+   - Cocher plusieurs runs puis cliquer sur **Compare** pour les comparer.
+
+3. Recharger un modèle et prédire sur le jeu de test. Les scripts affichent
+   l'adresse de chaque modèle, sous la forme `models:/m-…` :
+
+   ```bash
+   python -m sans_ngrok.predire --model-uri <adresse affichée>
+   ```
+
+## Version 2 : avec ngrok
+
+1. Créer un compte gratuit sur <https://ngrok.com>, puis copier son
+   *authtoken* depuis
+   <https://dashboard.ngrok.com/get-started/your-authtoken> :
 
    ```bash
    cp .env.example .env
    ```
 
-   Puis remplir `GROQ_API_KEY=` dans le fichier `.env`, qui n'est jamais
-   committé.
+   Puis remplir `NGROK_AUTHTOKEN=` dans `.env`, qui n'est jamais committé. Le
+   token écrit en clair dans le code de la vidéo est celui de son auteur : ne
+   pas le réutiliser.
 
-2. Lancer l'expérience :
+2. Laisser tourner `mlflow ui` dans un terminal (voir la version 1).
 
-   ```bash
-   python -m avec_groq.experience
-   ```
-
-   Par défaut, on obtient 2 modèles (`openai/gpt-oss-20b`,
-   `openai/gpt-oss-120b`) × 2 températures (0 et 1) = **4 runs**, chacun sur
-   40 tumeurs du jeu de test, soit **160 appels Groq**.
-
-   - Pour un essai plus léger :
-
-     ```bash
-     python -m avec_groq.experience --modeles openai/gpt-oss-20b --temperatures 0 --n-test 10
-     ```
-
-   - Pour tester le LLM sans exemples (zero-shot) :
-
-     ```bash
-     python -m avec_groq.experience --n-exemples 0
-     ```
-
-   Le LLM reçoit les 30 mesures de la tumeur, précédées de 6 exemples
-   étiquetés (few-shot). Il répond « malin » ou « bénin ».
-
-   Chaque run enregistre :
-
-   | Quoi | Contenu |
-   |---|---|
-   | paramètres | modèle, température, nombre d'exemples, nombre de tumeurs, version du prompt |
-   | métriques | accuracy, precision, recall, f1, latence moyenne, tokens d'entrée et de sortie, taux de réponses inexploitables |
-   | artefacts | `prompt.txt`, `predictions.json` (vérité, prédiction, réponse brute du LLM), le modèle |
-   | traces | chaque appel Groq, avec `mlflow.groq.autolog()` (onglet **Traces**) |
-
-   Une réponse inexploitable compte comme « malin » : par prudence, la
-   patiente est envoyée en examen.
-
-3. Recharger un modèle LLM et prédire. Le modèle rechargé appelle Groq, sur 10
-   tumeurs par défaut :
+3. Dans l'autre terminal :
 
    ```bash
-   python -m avec_groq.predire --model-uri <adresse affichée>
+   python -m avec_ngrok.tunnel
    ```
 
-## Interface MLflow
+   Le script affiche une adresse `https://….ngrok-free.app`. Elle donne
+   accès à la même interface MLflow, depuis n'importe quel appareil, par
+   exemple un téléphone en 4G. Au premier lancement, pyngrok télécharge le
+   programme ngrok.
 
-```bash
-mlflow ui --backend-store-uri sqlite:///mlflow.db
+4. **Ctrl+C** pour fermer le tunnel.
+
+> **Attention** : tant que le tunnel est ouvert, n'importe qui disposant de
+> l'adresse peut voir, modifier ou supprimer les runs. Il n'y a pas de mot de
+> passe. Fermer le tunnel dès qu'on a fini.
+
+### Dans Google Colab, comme dans la vidéo
+
+Colab n'a pas de `localhost` accessible depuis notre navigateur, c'est
+pourquoi la vidéo passe par ngrok. Dans une cellule :
+
+```python
+!pip install mlflow pyngrok
+from pyngrok import ngrok
+ngrok.set_auth_token("<ton authtoken>")
+print(ngrok.connect(addr="5000", proto="http").public_url)
+!mlflow ui --port 5000
 ```
-
-Ouvrir <http://127.0.0.1:5000>. Les expériences `Reg_Logistic_Models`,
-`Decision_Tree_Models`, `Baseline-Models` et `Groq-LLM-Classification`
-apparaissent à gauche. Pour comparer des runs, on coche ceux qui nous
-intéressent puis on clique sur **Compare**.
 
 ## Tests
 
@@ -145,6 +140,6 @@ intéressent puis on clique sur **Compare**.
 pytest
 ```
 
-Les tests n'appellent jamais Groq. Un faux client renvoie des réponses
-prévues à l'avance. Les runs des tests sont écrits dans un dossier
-temporaire et ne se mélangent pas aux vrais.
+Les tests n'utilisent ni compte ngrok ni réseau : un faux tunnel remplace
+ngrok. Les runs créés pendant les tests vont dans un dossier temporaire et ne
+se mélangent pas aux vrais.

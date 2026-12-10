@@ -4,7 +4,7 @@ Chaque run construit un pipeline (imputation, mise à l'échelle, modèle),
 l'entraîne, mesure ses performances sur l'entraînement et la validation,
 et enregistre le modèle dans MLflow.
 
-    python -m sans_groq.pipeline
+    python -m sans_ngrok.pipeline
 """
 
 import mlflow

@@ -1,7 +1,7 @@
 import mlflow
 from sklearn.linear_model import LogisticRegression
 
-from sans_groq import pipeline, predire, premier_modele
+from sans_ngrok import pipeline, predire, premier_modele
 
 
 def test_build_pipeline_apprend():
