@@ -38,7 +38,8 @@ MLflow/
 │   ├── pipeline.py         # partie 2 : pipelines (imputation, scaler, modèle), métriques train/val
 │   └── predire.py          # partie 3 : recharger un modèle et prédire
 ├── avec_ngrok/
-│   └── tunnel.py           # ouvre un tunnel ngrok vers l'interface MLflow
+│   ├── tunnel.py           # ouvre un tunnel ngrok vers l'interface MLflow
+│   └── test_connexion.py   # vérifie qu'on peut enregistrer un run sur un serveur partagé
 └── tests/                  # pytest, avec un faux tunnel (ni compte ngrok, ni réseau)
 ```
 
@@ -138,6 +139,31 @@ MLflow, un pour les scripts.
 > **Attention** : tant que le tunnel est ouvert, n'importe qui disposant de
 > l'adresse peut voir, modifier ou supprimer les runs. Il n'y a pas de mot de
 > passe. Fermer le tunnel dès qu'on a fini.
+
+### Travailler sur le serveur MLflow de quelqu'un d'autre
+
+Quand un collègue partage son interface MLflow par ngrok, on peut envoyer ses
+propres runs sur son serveur. Il suffit de définir `MLFLOW_TRACKING_URI` avec
+son adresse, sans le `/#/experiments` final.
+
+1. Tester la connexion. Le script enregistre un run dans l'expérience
+   `test-connexion`, puis le relit :
+
+   ```bash
+   MLFLOW_TRACKING_URI=https://<adresse>.ngrok-free.dev python -m avec_ngrok.test_connexion
+   ```
+
+2. Lancer les vrais scripts de la même façon :
+
+   ```bash
+   MLFLOW_TRACKING_URI=https://<adresse>.ngrok-free.dev python -m sans_ngrok.pipeline
+   ```
+
+Sur un serveur distant, les fichiers des runs (modèles, artefacts) sont
+confiés au serveur. Les expériences dont l'emplacement commence par `file:`
+pointent vers un dossier de la machine du serveur : on ne peut pas y écrire
+depuis une autre machine. Le script de test le détecte et demande d'en
+choisir une autre avec `--experience`.
 
 ### Dans Google Colab, comme dans la vidéo
 
