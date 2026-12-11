@@ -5,11 +5,14 @@ machine de Google, inaccessible depuis notre navigateur. ngrok ouvre un tunnel
 entre ce port et une adresse publique https://….ngrok-free.app.
 
     1. dans un terminal : mlflow ui --backend-store-uri sqlite:///mlflow.db \\
-                              --allowed-hosts "localhost:*,127.0.0.1:*,*.ngrok-free.dev,*.ngrok-free.app"
+                              --allowed-hosts "localhost:*,127.0.0.1:*,*.ngrok-free.dev,*.ngrok-free.app" \\
+                              --cors-allowed-origins "https://*.ngrok-free.dev,https://*.ngrok-free.app"
     2. dans un autre    : python -m avec_ngrok.tunnel
 
 Sans --allowed-hosts, MLflow refuse les requêtes venues de l'adresse ngrok
 (« Invalid Host header - possible DNS rebinding attack detected »).
+Sans --cors-allowed-origins, l'interface s'affiche mais la liste des runs
+échoue (« Request error INTERNAL_ERROR »).
     3. Ctrl+C pour fermer le tunnel
 
 ATTENTION : l'adresse donne accès à l'interface MLflow à toute personne qui
@@ -79,7 +82,8 @@ def main(argv=None, service: ServiceTunnel | None = None,
         raise SystemExit(
             f"rien n'écoute sur le port {args.port} : lancer d'abord, dans un autre terminal, "
             "mlflow ui --backend-store-uri sqlite:///mlflow.db "
-            '--allowed-hosts "localhost:*,127.0.0.1:*,*.ngrok-free.dev,*.ngrok-free.app"'
+            '--allowed-hosts "localhost:*,127.0.0.1:*,*.ngrok-free.dev,*.ngrok-free.app" '
+            '--cors-allowed-origins "https://*.ngrok-free.dev,https://*.ngrok-free.app"'
         )
     service = service or TunnelPyngrok(lire_authtoken())
     url = service.ouvrir(args.port)

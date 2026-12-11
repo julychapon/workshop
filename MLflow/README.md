@@ -105,15 +105,22 @@ MLflow, un pour les scripts.
 2. Lancer `mlflow ui` en autorisant les adresses ngrok :
 
    ```bash
-   mlflow ui --backend-store-uri sqlite:///mlflow.db --allowed-hosts "localhost:*,127.0.0.1:*,*.ngrok-free.dev,*.ngrok-free.app"
+   mlflow ui --backend-store-uri sqlite:///mlflow.db \
+     --allowed-hosts "localhost:*,127.0.0.1:*,*.ngrok-free.dev,*.ngrok-free.app" \
+     --cors-allowed-origins "https://*.ngrok-free.dev,https://*.ngrok-free.app"
    ```
 
-   Par défaut, MLflow 3 n'accepte que les requêtes adressées à `localhost`
-   ou à une IP privée. Il refuse les autres avec *Invalid Host header -
-   possible DNS rebinding attack detected*. C'est une protection contre les
-   sites qui essaieraient de joindre un service local par une ruse de DNS.
+   MLflow 3 a deux protections qui bloquent l'accès par ngrok tant qu'on ne
+   les règle pas :
+
+   | Option | Sans elle | Rôle |
+   |---|---|---|
+   | `--allowed-hosts` | page *Invalid Host header - possible DNS rebinding attack detected* | n'accepter que les requêtes adressées à ces noms d'hôte |
+   | `--cors-allowed-origins` | l'interface s'affiche, mais la liste des runs indique *Request error INTERNAL_ERROR* | n'accepter les requêtes qui modifient ou recherchent (POST) que depuis ces sites |
+
    `--allowed-hosts` remplace la liste par défaut, d'où la présence de
-   `localhost` et `127.0.0.1` à côté des domaines ngrok.
+   `localhost` et `127.0.0.1` à côté des domaines ngrok. `localhost` reste
+   toujours autorisé pour `--cors-allowed-origins`.
 
 3. Dans l'autre terminal :
 
