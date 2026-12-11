@@ -102,7 +102,18 @@ MLflow, un pour les scripts.
    token écrit en clair dans le code de la vidéo est celui de son auteur : ne
    pas le réutiliser.
 
-2. Laisser tourner `mlflow ui` dans un terminal (voir la version 1).
+2. Lancer `mlflow ui` en autorisant les adresses ngrok :
+
+   ```bash
+   mlflow ui --backend-store-uri sqlite:///mlflow.db --allowed-hosts "localhost:*,127.0.0.1:*,*.ngrok-free.dev,*.ngrok-free.app"
+   ```
+
+   Par défaut, MLflow 3 n'accepte que les requêtes adressées à `localhost`
+   ou à une IP privée. Il refuse les autres avec *Invalid Host header -
+   possible DNS rebinding attack detected*. C'est une protection contre les
+   sites qui essaieraient de joindre un service local par une ruse de DNS.
+   `--allowed-hosts` remplace la liste par défaut, d'où la présence de
+   `localhost` et `127.0.0.1` à côté des domaines ngrok.
 
 3. Dans l'autre terminal :
 
